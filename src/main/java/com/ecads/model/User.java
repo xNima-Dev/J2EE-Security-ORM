@@ -1,4 +1,4 @@
-package lk.jiat.model;
+package com.ecads.model;
 
 import java.util.Set;
 

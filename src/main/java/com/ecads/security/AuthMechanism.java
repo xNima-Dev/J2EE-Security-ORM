@@ -1,15 +1,17 @@
-package lk.jiat.security;
+package com.ecads.security;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.security.enterprise.AuthenticationException;
 import jakarta.security.enterprise.AuthenticationStatus;
+import jakarta.security.enterprise.authentication.mechanism.http.AuthenticationParameters;
 import jakarta.security.enterprise.authentication.mechanism.http.AutoApplySession;
 import jakarta.security.enterprise.authentication.mechanism.http.HttpAuthenticationMechanism;
 import jakarta.security.enterprise.authentication.mechanism.http.HttpMessageContext;
 import jakarta.security.enterprise.credential.UsernamePasswordCredential;
 import jakarta.security.enterprise.identitystore.CredentialValidationResult;
-import jakarta.security.enterprise.identitystore.IdentityStore;
+import jakarta.security.enterprise.identitystore.IdentityStoreHandler;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -20,35 +22,29 @@ import java.io.IOException;
 public class AuthMechanism implements HttpAuthenticationMechanism {
 
     @Inject
-    private IdentityStore identityStore;
+    private IdentityStoreHandler identityStoreHandler;
 
     @Override
-    public AuthenticationStatus validateRequest(HttpServletRequest request,
-                                                HttpServletResponse response,
-                                                HttpMessageContext context) throws AuthenticationException {
+    public AuthenticationStatus validateRequest(HttpServletRequest request, HttpServletResponse response, HttpMessageContext context) throws AuthenticationException {
 
-        System.out.println("AuthMechanism: validateRequest");
+        System.out.println("AuthMechanism.validateRequest");
 
-
-        String username = request.getParameter("username");
-        String password = request.getParameter("password");
-
-        if (username != null && password != null) {
-
-            CredentialValidationResult result = identityStore.validate(new UsernamePasswordCredential(username, password));
+        AuthenticationParameters authParameters = context.getAuthParameters();
+        if(authParameters.getCredential() != null){
+            CredentialValidationResult result = identityStoreHandler.validate(authParameters.getCredential());
             if (result.getStatus() == CredentialValidationResult.Status.VALID) {
                 return context.notifyContainerAboutLogin(result);
             } else {
-                context.redirect(request.getContextPath() + "/login.jsp");
                 return AuthenticationStatus.SEND_FAILURE;
             }
-
         }
 
-        if (!context.isProtected()) {
-            return context.doNothing();
+        if (context.isProtected()) {
+            context.redirect(request.getContextPath() + "/login.jsp");
+            return AuthenticationStatus.SEND_CONTINUE;
         }
 
-        return context.redirect(request.getContextPath() + "/login.jsp");
+        return context.doNothing();
+
     }
 }

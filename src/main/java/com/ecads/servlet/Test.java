@@ -1,4 +1,4 @@
-package lk.jiat.servlet;
+package com.ecads.servlet;
 
 import jakarta.annotation.security.DeclareRoles;
 import jakarta.servlet.ServletException;
